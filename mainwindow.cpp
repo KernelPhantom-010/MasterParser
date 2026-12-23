@@ -45,6 +45,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->folderwithinfos, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem* item, int column){
         QString id = item->data(0, Qt::UserRole).toString();
+        //ASLR check here
         if (id == "ASLR"){
             ui->stackedWidget->setCurrentIndex(0);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled]");
@@ -54,7 +55,27 @@ MainWindow::MainWindow(QWidget *parent)
         }else if (id == "ASLR+RELOC_TABLE"){
             ui->stackedWidget->setCurrentIndex(0);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled]\n[RELOC_TABLE -> enabled]");
+        //DEP/NEX check here
+        }else if (id == "nx_compat_guard_cf_dynamic_base_"){
+            ui->stackedWidget->setCurrentIndex(0);
+            ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
+            ui->result_box->appendPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
+            ui->result_box->appendPlainText("[DYNAMIC_BASE -> enabled  ! Image is reloctable!]\n");
+        }else if (id == "nx_compat_guard_cf_"){
+            ui->stackedWidget->setCurrentIndex(0);
+            ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
+            ui->result_box->appendPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
+        }else if (id == "nx_compat_"){
+            ui->stackedWidget->setCurrentIndex(0);
+            ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
+        }else if (id == "guard_cf_"){
+            ui->stackedWidget->setCurrentIndex(0);
+            ui->result_box->setPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
+        }else if (id == "dynamic_base_"){
+            ui->stackedWidget->setCurrentIndex(0);
+            ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled  ! Image is reloctable!]\n");
         }
+        //High Entropy Check here
     });
 
 }
@@ -69,7 +90,7 @@ void MainWindow::on_pushButton_clicked()
     QString filePath = QFileDialog::getOpenFileName(this, "Load Binary into MasterParser", "", "*.exe");
     if (filePath.isEmpty()) return;
         QTreeWidgetItem * folder = new QTreeWidgetItem(ui->folderwithinfos);
-    folder->setText(0,"Sections");
+    folder->setText(0,"PE-Basic Information");
     //QTreeWidgetItem* section1 = new QTreeWidgetItem(folder);
     //section1->setText(0, ".text"); //hier machen dass beim anklicken von der section in stacked widget was passiert (inhalt anzeigt)
     QTreeWidgetItem* moreoptions =  new QTreeWidgetItem(ui->folderwithinfos);
@@ -148,7 +169,35 @@ void MainWindow::on_pushButton_clicked()
             section1->setText(0, "ASLR");
             section1->setData(0, Qt::UserRole, "!ASLR");
         }
+        QTreeWidgetItem* section2 = new QTreeWidgetItem(folder);
+        section2->setText(0, "DEP/NX");
+        QString full_dep_nx = "";
+        if (dllChars & 0x0100){
+            QTreeWidgetItem* nx_entry = new QTreeWidgetItem(section2);
+            nx_entry->setText(0, "NX_COMPAT");
+            full_dep_nx += "nx_compat_";
+            nx_entry->setData(0, Qt::UserRole, "nx_compat_");
+        }
+        if (dllChars & 0x4000){
+            QTreeWidgetItem* guard_entry = new QTreeWidgetItem(section2);
+            guard_entry->setText(0, "GUARD_CF");
+            full_dep_nx += "guard_cf_";
+            guard_entry->setData(0, Qt::UserRole, "guard_cf_");
+        }
+        if (dllChars & 0x0040){
+            QTreeWidgetItem* dynamic_entry = new QTreeWidgetItem(section2);
+            dynamic_entry->setText(0, "DYNAMIC_BASE");
+            full_dep_nx += "dynamic_base_";
+            dynamic_entry->setData(0, Qt::UserRole, "dynamic_base_");
+        }
+
+        section2->setData(0, Qt::UserRole, full_dep_nx);
+
+
+
     }
+
+
 
     //completed
 }
