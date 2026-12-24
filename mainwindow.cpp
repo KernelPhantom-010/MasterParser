@@ -201,6 +201,7 @@ void MainWindow::on_pushButton_clicked()
 
             while (desc->Name != 0){
                 dllNames.push_back(reinterpret_cast<char*>(static_cast<BYTE*>(base) + desc->Name));
+                desc++;
             }
 
         } catch (std::exception &e) {
