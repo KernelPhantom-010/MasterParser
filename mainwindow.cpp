@@ -99,7 +99,8 @@ void MainWindow::on_pushButton_clicked()
     disas_folder->setText(0, "View Disassembly (x64 only)");
     QTreeWidgetItem* decompiled_folder = new QTreeWidgetItem(moreoptions);
     decompiled_folder->setText(0, "View C-Pseudo Code");
-
+    QTreeWidgetItem* import_table_tree = new QTreeWidgetItem(moreoptions);
+    import_table_tree->setText(0, "Import/Export Analysis");
     HANDLE fileHandle = CreateFileA(filePath.toStdString().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (fileHandle != INVALID_HANDLE_VALUE){
         MessageBoxA(NULL, "All ", "Good", MB_OK);
@@ -192,10 +193,23 @@ void MainWindow::on_pushButton_clicked()
         }
 
         section2->setData(0, Qt::UserRole, full_dep_nx);
+        //dll's
+        std::vector<std::string> dllNames = {0};
+        try {
+            DWORD rva_todlls = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+            PIMAGE_IMPORT_DESCRIPTOR desc = reinterpret_cast<PIMAGE_IMPORT_DESCRIPTOR>(static_cast<BYTE*>(base) + rva_todlls);
 
+            while (desc->Name != 0){
+                dllNames.push_back(reinterpret_cast<char*>(static_cast<BYTE*>(base) + desc->Name));
+            }
 
+        } catch (std::exception &e) {
+        }
+
+        //hier neues QTreeWidget unter import_table_tree. Dem dann setData und setText hinzufügen, und anstatt plaintextEdit field, ein listWidget anzeigen.
 
     }
+
 
 
 
