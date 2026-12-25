@@ -34,7 +34,7 @@
      <widget class="QPushButton" name="pushButton">
       <property name="font">
        <font>
-        <family>Corbel</family>
+        <family>Bahnschrift SemiLight</family>
         <pointsize>10</pointsize>
        </font>
       </property>
@@ -55,7 +55,7 @@
        <widget class="QTreeWidget" name="folderwithinfos">
         <property name="font">
          <font>
-          <family>Corbel</family>
+          <family>Bahnschrift SemiLight</family>
           <pointsize>10</pointsize>
          </font>
         </property>
@@ -74,7 +74,7 @@
            <widget class="QPlainTextEdit" name="result_box">
             <property name="font">
              <font>
-              <family>Corbel</family>
+              <family>Bahnschrift SemiLight</family>
               <pointsize>10</pointsize>
              </font>
             </property>
@@ -91,10 +91,10 @@
      </layout>
     </item>
     <item>
-     <widget class="QPlainTextEdit" name="plainTextEdit">
+     <widget class="QPlainTextEdit" name="loggingBox">
       <property name="font">
        <font>
-        <family>Corbel</family>
+        <family>Bahnschrift SemiLight</family>
         <pointsize>10</pointsize>
        </font>
       </property>
@@ -107,7 +107,7 @@
   </widget>
   <widget class="QStatusBar" name="statusbar">
    <property name="visible">
-    <bool>false</bool>
+    <bool>true</bool>
    </property>
   </widget>
  </widget>

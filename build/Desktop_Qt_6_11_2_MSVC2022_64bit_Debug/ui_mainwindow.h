@@ -37,7 +37,7 @@ public:
     QVBoxLayout *pageLayout;
     QPlainTextEdit *result_box;
     QWidget *page_2;
-    QPlainTextEdit *plainTextEdit;
+    QPlainTextEdit *loggingBox;
     QStatusBar *statusbar;
 
     void setupUi(QMainWindow *MainWindow)
@@ -54,7 +54,7 @@ public:
         pushButton = new QPushButton(centralwidget);
         pushButton->setObjectName("pushButton");
         QFont font;
-        font.setFamilies({QString::fromUtf8("Corbel")});
+        font.setFamilies({QString::fromUtf8("Bahnschrift SemiLight")});
         font.setPointSize(10);
         pushButton->setFont(font);
         pushButton->setCursor(QCursor(Qt::CursorShape::PointingHandCursor));
@@ -95,19 +95,19 @@ public:
 
         verticalLayout->addLayout(horizontalLayout);
 
-        plainTextEdit = new QPlainTextEdit(centralwidget);
-        plainTextEdit->setObjectName("plainTextEdit");
-        plainTextEdit->setFont(font);
-        plainTextEdit->setReadOnly(true);
+        loggingBox = new QPlainTextEdit(centralwidget);
+        loggingBox->setObjectName("loggingBox");
+        loggingBox->setFont(font);
+        loggingBox->setReadOnly(true);
 
-        verticalLayout->addWidget(plainTextEdit);
+        verticalLayout->addWidget(loggingBox);
 
         verticalLayout->setStretch(1, 7);
         verticalLayout->setStretch(2, 3);
         MainWindow->setCentralWidget(centralwidget);
         statusbar = new QStatusBar(MainWindow);
         statusbar->setObjectName("statusbar");
-        statusbar->setVisible(false);
+        statusbar->setVisible(true);
         MainWindow->setStatusBar(statusbar);
 
         retranslateUi(MainWindow);
