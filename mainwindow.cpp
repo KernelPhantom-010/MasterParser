@@ -1,11 +1,19 @@
-#include <windows.h>
+ #include <windows.h>
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include <QFileDialog>
 #include <QFile>
 #include <iostream>
 #include <QListView>
+#include <QInputDialog>
+#include <QLineEdit>
+#include <ostream>
+#include <fstream>
+#include <QLayout>
+#include <QLayoutItem>
+#include <QPlainTextEdit>
 #include <QListWidget>
+#include <sstream>
 #pragma comment(lib, "user32.lib")
 bool recTableThere = false, isListView = false;
 struct recTableInfos{
@@ -13,6 +21,32 @@ struct recTableInfos{
     DWORD numbersOfEntries;
 };
 std::vector<std::string> globalDllList;
+std::vector<std::string> globalFunctionNamesList;
+std::vector<uintptr_t> globalFunctionAddrList;
+uintptr_t  imageBaseTemp = 0;
+QWidget* MainWindow::replaceContent(QWidget* newWidget)
+{
+    if (!m_contentWidget) {
+        QWidget* page = ui->stackedWidget->widget(0);
+        if (page && page->layout() && page->layout()->count() > 0)
+            m_contentWidget = page->layout()->itemAt(0)->widget();
+    }
+
+    if (m_contentWidget) {
+        QLayout* lay = m_contentWidget->parentWidget()->layout();
+        QLayoutItem* it = lay->replaceWidget(m_contentWidget, newWidget);
+        if (it) {
+            it->widget()->deleteLater();
+            delete it;
+        }
+    }
+
+    m_contentWidget = newWidget;
+    ui->result_box  = qobject_cast<QPlainTextEdit*>(newWidget);
+    ui->stackedWidget->setCurrentIndex(0);
+    return m_contentWidget;
+}
+
 BYTE* rvaToPtr(
     DWORD rva,
     BYTE* base,
@@ -50,184 +84,150 @@ MainWindow::MainWindow(QWidget *parent)
         QString id = item->data(0, Qt::UserRole).toString();
         //ASLR check here
         if (id == "ASLR"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled]");
-        }else if (id == "!ASLR"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "!ASLR"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> disabled]");
-        }else if (id == "ASLR+RELOC_TABLE"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "ASLR+RELOC_TABLE"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled]\n[RELOC_TABLE -> enabled]");
+        }
         //DEP/NEX check here
-        }else if (id == "nx_compat_guard_cf_dynamic_base_"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        else if (id == "nx_compat_guard_cf_dynamic_base_"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
             ui->result_box->appendPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
             ui->result_box->appendPlainText("[DYNAMIC_BASE -> enabled  ! Image is reloctable!]\n");
-        }else if (id == "nx_compat_guard_cf_"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "nx_compat_guard_cf_"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
             ui->result_box->appendPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
-        }else if (id == "nx_compat_"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "nx_compat_"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[NX_COMPAT -> enabled ! Image is DEP-compatible (Stack/Heap is NOT executable!)]\n");
-        }else if (id == "guard_cf_"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "guard_cf_"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[GUARD_CF -> enabled ! Control Flow Guard is active!]\n");
-        }else if (id == "dynamic_base_"){
-            QListWidget* widget = ui->stackedWidget->findChild<QListWidget*>("dllListView");
-            if (widget){
-                QPlainTextEdit* box = new QPlainTextEdit;
-
-                box->setObjectName("resultBox");
-
-                QLayout* layout = widget->parentWidget()->layout();
-
-                QLayoutItem* removed = layout->replaceWidget(widget, box);
-
-                if (removed) {
-                    delete removed->widget();
-                    delete removed;
-                }
-                ui->result_box = box;
-            }
-            ui->stackedWidget->setCurrentIndex(0);
+        }
+        else if (id == "dynamic_base_"){
+            auto* box = new QPlainTextEdit;
+            box->setObjectName("resultBox");
+            replaceContent(box);
             ui->result_box->setPlainText("[DYNAMIC_BASE -> enabled  ! Image is reloctable!]\n");
         }
         //Dlls here
-        else if (id == "dllsLoadedSuccessfully"){
-            QPlainTextEdit* box = ui->stackedWidget->findChild<QPlainTextEdit*>("resultBox");
-            if (box){
-                QListWidget *listForDlls = new QListWidget;
-                listForDlls->setObjectName("dllListView");
-                QLayout* layout = box->parentWidget()->layout();
-                QLayoutItem* removed = ui->result_box->parentWidget()->layout()->replaceWidget(box, listForDlls);
-                if (removed){
-                    delete removed->widget();
-                    delete removed;
-                }
-                if (globalDllList.empty()) return;
-                for (int ITER=0;ITER<globalDllList.size();++ITER){
-                    listForDlls->addItem(QString::fromStdString(globalDllList[ITER]));
-                }
+        if (id == "dllsLoadedSuccessfully") {
+            auto* listForDlls = new QListWidget;
+            listForDlls->setObjectName("dllListView");
+            replaceContent(listForDlls);
 
-                //hier ein bool das anderen bestätigt das hier ein listview war damit sies umändern können
-                isListView = true;
+            if (globalDllList.empty()) return;
+            listForDlls->setUpdatesEnabled(false);
+            QStringList items;
+            items.reserve((int)globalDllList.size());
+            for (const auto& s : globalDllList) items << QString::fromStdString(s);
+            listForDlls->addItems(items);
+            listForDlls->setUpdatesEnabled(true);
+        }
+        else if (id == "functionsListedSuccessfully") {
+            auto* listForFunctions = new QListWidget;
+            listForFunctions->setObjectName("functionNamesList");
+            replaceContent(listForFunctions);
+
+            if (globalFunctionNamesList.empty()) return;
+
+            listForFunctions->setUpdatesEnabled(false);
+            size_t n = std::min(globalFunctionNamesList.size(), globalFunctionAddrList.size());
+            for (size_t i = 0; i < n; ++i) {
+                std::ostringstream oss;
+                oss << globalFunctionNamesList[i]
+                    << " --> 0x" << std::hex << std::uppercase
+                    << globalFunctionAddrList[i];
+                listForFunctions->addItem(QString::fromStdString(oss.str()));
+            }
+            listForFunctions->setUpdatesEnabled(true);
+        }
+        else if (id == "searchFunction") {
+            if (globalFunctionNamesList.empty()) {
+                ui->loggingBox->appendPlainText(
+                    "[LOG] No functions loaded. Load a binary first.");
+                return;
             }
 
+            bool ok = false;
+            QString query = QInputDialog::getText(
+                this, "Search Function",
+                "Function name (partial, case-insensitive):",
+                QLineEdit::Normal, "", &ok);
+            if (!ok || query.trimmed().isEmpty()) return;
+
+            int foundIdx = -1;
+            for (int i = 0; i < (int)globalFunctionNamesList.size(); ++i) {
+                if (QString::fromStdString(globalFunctionNamesList[i])
+                        .contains(query, Qt::CaseInsensitive)) {
+                    foundIdx = i;
+                    break;
+                }
+            }
+
+            if (foundIdx < 0) {
+                ui->loggingBox->appendPlainText(
+                    QString("[LOG] Function '%1' not found.").arg(query));
+                return;
+            }
+
+            QListWidget* fnList = ui->stackedWidget->findChild<QListWidget*>("functionNamesList");
+            if (!fnList) {
+                auto* newList = new QListWidget;
+                newList->setObjectName("functionNamesList");
+                replaceContent(newList);
+                newList->setUpdatesEnabled(false);
+                size_t n = std::min(globalFunctionNamesList.size(), globalFunctionAddrList.size());
+                for (size_t i = 0; i < n; ++i) {
+                    std::ostringstream so;
+                    so << globalFunctionNamesList[i]
+                       << " --> 0x" << std::hex << std::uppercase
+                       << globalFunctionAddrList[i] << "  (VA of File -> " << imageBaseTemp << ")";
+                    newList->addItem(QString::fromStdString(so.str()));
+                }
+                newList->setUpdatesEnabled(true);
+                fnList = newList;
+            } else {
+                ui->stackedWidget->setCurrentIndex(0);
+            }
+
+            if (foundIdx < fnList->count()) {
+                ui->loggingBox->appendPlainText(
+                    QString("[LOG] Found at index %1: %2")
+                        .arg(foundIdx).arg(fnList->item(foundIdx)->text()));
+                fnList->setCurrentRow(foundIdx);
+                fnList->scrollToItem(fnList->item(foundIdx),
+                                     QAbstractItemView::PositionAtCenter);
+            }
         }
+
+
+
     });
 
 }
@@ -256,22 +256,24 @@ void MainWindow::on_pushButton_clicked()
     import_table_tree->setText(0, "Import/Export Analysis");
     HANDLE fileHandle = CreateFileA(filePath.toStdString().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (fileHandle != INVALID_HANDLE_VALUE){
-        MessageBoxA(NULL, "All ", "Good", MB_OK);
         ui->loggingBox->appendPlainText("\n[LOG] File opened in memory with GENERIC_READ.");
     }else{
         ui->loggingBox->appendPlainText("\n[LOG] File can't be opened in GENERIC_READ|FILE_SHARE_READ mode.");
         return;
     }
     HANDLE handleMap = CreateFileMapping(fileHandle, NULL, PAGE_READONLY, 0, 0, NULL);
-    bool mapok = handleMap != INVALID_HANDLE_VALUE ? true : false ;
-    if (!mapok) {ui->loggingBox->appendPlainText("[LOG] File couldn't be mapped into memory properly. Aborting.");return;}
+    if (!handleMap) {
+        CloseHandle(fileHandle);
+        return;
+    }
     ui->loggingBox->appendPlainText("[LOG] File mapped with PAGE_READONLY.");
     LPVOID base = MapViewOfFile(handleMap, FILE_MAP_READ, 0,0,0);
-    if (base == NULL){
+    if (!base) {
         int err_code = GetLastError();
-        char buff[1560];
-        sprintf(buff, "[LOG] Couldn't 'MapViewOfFile' properly. Err: %d", err_code);
-        ui->loggingBox->appendPlainText(QString::fromStdString(std::string(buff)));
+        ui->loggingBox->appendPlainText(QString("[ERROR] MapViewOfFile failed: %1").arg(err_code));
+        CloseHandle(handleMap);
+        CloseHandle(fileHandle);
+        return;
     }
     PIMAGE_DOS_HEADER dosHeader = (PIMAGE_DOS_HEADER)base;
     if (dosHeader->e_magic == IMAGE_DOS_SIGNATURE){
@@ -350,20 +352,67 @@ void MainWindow::on_pushButton_clicked()
         section2->setData(0, Qt::UserRole, full_dep_nx);
         //dll's
         BYTE* fileBase = static_cast<BYTE*>(base);
-        DWORD importRva = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
-        auto desc = reinterpret_cast<PIMAGE_IMPORT_DESCRIPTOR>(rvaToPtr(importRva, fileBase, ntHeaders));
 
         globalDllList.clear();
-        while (desc && desc->Name != 0) {
-            auto name = reinterpret_cast<const char*>(rvaToPtr(desc->Name, fileBase, ntHeaders));
-            if (!name) break;
-            globalDllList.emplace_back(name);
-            ++desc;
+        globalFunctionNamesList.clear();
+        globalFunctionAddrList.clear();
+        imageBaseTemp = 0;
+        DWORD importRva = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+        if (importRva) {
+            auto desc = reinterpret_cast<PIMAGE_IMPORT_DESCRIPTOR>(
+                rvaToPtr(importRva, fileBase, ntHeaders)
+                );
+
+            while (desc && desc->Name != 0) {
+                const char* dllName = reinterpret_cast<const char*>(
+                    rvaToPtr(desc->Name, fileBase, ntHeaders)
+                    );
+                if (!dllName) break;
+                globalDllList.emplace_back(dllName);
+
+                DWORD thunkRva = desc->OriginalFirstThunk ? desc->OriginalFirstThunk
+                                                          : desc->FirstThunk;
+                auto* thunk = reinterpret_cast<IMAGE_THUNK_DATA64*>(
+                    rvaToPtr(thunkRva, fileBase, ntHeaders)
+                    );
+
+                if (thunk) {
+                    DWORD idx = 0;
+                    for (; thunk->u1.AddressOfData != 0; ++thunk, ++idx) {
+                        if (IMAGE_SNAP_BY_ORDINAL64(thunk->u1.Ordinal)) {
+                            std::ostringstream oss;
+                            oss << dllName << "!ordinal#" << IMAGE_ORDINAL64(thunk->u1.Ordinal);
+                            globalFunctionNamesList.emplace_back(oss.str());
+                        } else {
+                            auto byName = reinterpret_cast<PIMAGE_IMPORT_BY_NAME>(
+                                rvaToPtr(static_cast<DWORD>(thunk->u1.AddressOfData),
+                                         fileBase, ntHeaders)
+                                );
+                            if (byName && byName->Name[0]) {
+                                std::ostringstream oss;
+                                oss << dllName << "!" << reinterpret_cast<const char*>(byName->Name);
+                                imageBaseTemp = ntHeaders->OptionalHeader.ImageBase;
+                                globalFunctionNamesList.emplace_back(oss.str());
+                            }
+                        }
+                        uintptr_t rva = desc->FirstThunk + idx * sizeof(IMAGE_THUNK_DATA64);
+                        uintptr_t va  = ntHeaders->OptionalHeader.ImageBase + rva;
+                        globalFunctionAddrList.push_back(va);
+                    }
+                }
+                ++desc;
+            }
         }
 
         QTreeWidgetItem* dllsListing = new QTreeWidgetItem(import_table_tree);
         dllsListing->setText(0, "Loaded Modules/DLLs");
         dllsListing->setData(0, Qt::UserRole, "dllsLoadedSuccessfully");
+        QTreeWidgetItem* functionListing = new QTreeWidgetItem(import_table_tree);
+        functionListing->setText(0, "Imported Functions and VA");
+        functionListing->setData(0, Qt::UserRole, "functionsListedSuccessfully");
+        QTreeWidgetItem* searchListing = new QTreeWidgetItem(import_table_tree);
+        searchListing->setText(0, "Search Function");
+        searchListing->setData(0, Qt::UserRole, "searchFunction");
 
 
     }
