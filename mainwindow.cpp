@@ -23,6 +23,7 @@ struct recTableInfos{
 std::vector<std::string> globalDllList;
 std::vector<std::string> globalFunctionNamesList;
 std::vector<uintptr_t> globalFunctionAddrList;
+std::vector<std::string> globalTextSection;
 uintptr_t  imageBaseTemp = 0;
 QWidget* MainWindow::replaceContent(QWidget* newWidget)
 {
@@ -224,6 +225,21 @@ MainWindow::MainWindow(QWidget *parent)
                 fnList->scrollToItem(fnList->item(foundIdx),
                                      QAbstractItemView::PositionAtCenter);
             }
+        }else if (id == ".textSection"){
+            auto* listForFunctions = new QListWidget;
+            listForFunctions->setObjectName("textSectionList");
+            replaceContent(listForFunctions);
+
+            if (globalTextSection.empty()) return;
+
+            listForFunctions->setUpdatesEnabled(false);
+            size_t n = std::min(globalTextSection.size(), globalTextSection.size());
+            for (size_t i = 0; i < n; ++i) {
+                std::ostringstream oss;
+                oss << globalTextSection[i];
+                listForFunctions->addItem(QString::fromStdString(oss.str()));
+            }
+            listForFunctions->setUpdatesEnabled(true);
         }
 
 
@@ -356,6 +372,7 @@ void MainWindow::on_pushButton_clicked()
         globalDllList.clear();
         globalFunctionNamesList.clear();
         globalFunctionAddrList.clear();
+        globalTextSection.clear();
         imageBaseTemp = 0;
         DWORD importRva = ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
         if (importRva) {
@@ -415,6 +432,42 @@ void MainWindow::on_pushButton_clicked()
         searchListing->setData(0, Qt::UserRole, "searchFunction");
 
 
+        //hier als nächstes alle strings anzeigen aus der .text section
+
+        QTreeWidgetItem* SectionListing = new QTreeWidgetItem(folder);
+        SectionListing->setText(0, "NTHEADERS64-Sections");
+        QTreeWidgetItem* dotText = new QTreeWidgetItem(SectionListing);
+        dotText->setText(0, ".text");
+        dotText->setData(0, Qt::UserRole, ".textSection");
+        IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(ntHeaders);
+        DWORD fileSize = GetFileSize(fileHandle, NULL);
+        BYTE* buffer = static_cast<BYTE*>(base);
+        for (DWORD INIT = 0; INIT < ntHeaders->FileHeader.NumberOfSections; INIT++){
+            if (strcmp((char*)section[INIT].Name , ".text") == 0){
+                BYTE* data =buffer + section[INIT].PointerToRawData;
+                DWORD size = section[INIT].SizeOfRawData;
+                std::string currData;
+                for (DWORD j = 0; j < size; j++)
+                {
+                    unsigned char c = data[j];
+
+                    if (c >= 32 && c <= 126)
+                    {
+                        currData += static_cast<char>(c);
+                    }
+                    else
+                    {
+                        if (currData.length() >= 4)
+                            globalTextSection.push_back(currData);
+
+                        currData.clear();
+                    }
+                }
+                if (currData.length() >= 4){
+                    globalTextSection.push_back(currData);
+                }
+            }
+        }
     }
 
 
