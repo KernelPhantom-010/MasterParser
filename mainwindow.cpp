@@ -24,7 +24,24 @@ std::vector<std::string> globalDllList;
 std::vector<std::string> globalFunctionNamesList;
 std::vector<uintptr_t> globalFunctionAddrList;
 std::vector<std::string> globalTextSection;
+std::vector<char*> globSectionList;
 uintptr_t  imageBaseTemp = 0;
+struct sectionInformacion{
+    DWORD virtualAddr;
+    DWORD virtualSize;
+    DWORD rawOffset;
+    DWORD rawSize;
+    DWORD characteristics;
+    bool readable;
+    bool writable;
+    bool executable;
+};
+sectionInformacion dotTextSection;
+sectionInformacion rData;
+sectionInformacion dotDataa;
+sectionInformacion pdata;
+sectionInformacion idata;
+sectionInformacion Dotreloc;
 QWidget* MainWindow::replaceContent(QWidget* newWidget)
 {
     if (!m_contentWidget) {
@@ -240,6 +257,185 @@ MainWindow::MainWindow(QWidget *parent)
                 listForFunctions->addItem(QString::fromStdString(oss.str()));
             }
             listForFunctions->setUpdatesEnabled(true);
+
+            char buff[38000];
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                dotTextSection.virtualAddr,
+                dotTextSection.virtualSize,
+                dotTextSection.rawOffset,
+                dotTextSection.rawSize,
+                dotTextSection.characteristics,
+                dotTextSection.readable ? "YES" : "NO",
+                dotTextSection.writable ? "YES" : "NO",
+                dotTextSection.executable ? "YES" : "NO"
+                );
+
+            MessageBoxA(nullptr, buff, ".text Section Information", MB_OK);
+        }else if (id == ".rDataSection"){
+            char buff[38000];
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                rData.virtualAddr,
+                rData.virtualSize,
+                rData.rawOffset,
+                rData.rawSize,
+                rData.characteristics,
+                rData.readable ? "YES" : "NO",
+                rData.writable ? "YES" : "NO",
+                rData.executable ? "YES" : "NO"
+                );
+
+
+            MessageBoxA(nullptr, buff, ".rData Section Information", MB_OK);
+        }else if (id == ".dataSection") {
+            char buff[38000];
+
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                dotDataa.virtualAddr,
+                dotDataa.virtualSize,
+                dotDataa.rawOffset,
+                dotDataa.rawSize,
+                dotDataa.characteristics,
+                dotDataa.readable ? "YES" : "NO",
+                dotDataa.writable ? "YES" : "NO",
+                dotDataa.executable ? "YES" : "NO"
+                );
+
+            MessageBoxA(nullptr, buff, ".data Section Information", MB_OK);
+        }
+
+        else if (id == ".pdataSection") {
+            char buff[38000];
+
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                pdata.virtualAddr,
+                pdata.virtualSize,
+                pdata.rawOffset,
+                pdata.rawSize,
+                pdata.characteristics,
+                pdata.readable ? "YES" : "NO",
+                pdata.writable ? "YES" : "NO",
+                pdata.executable ? "YES" : "NO"
+                );
+
+            MessageBoxA(nullptr, buff, ".pdata Section Information", MB_OK);
+        }
+
+        else if (id == ".idataSection") {
+            char buff[38000];
+
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                idata.virtualAddr,
+                idata.virtualSize,
+                idata.rawOffset,
+                idata.rawSize,
+                idata.characteristics,
+                idata.readable ? "YES" : "NO",
+                idata.writable ? "YES" : "NO",
+                idata.executable ? "YES" : "NO"
+                );
+
+            MessageBoxA(nullptr, buff, ".idata Section Information", MB_OK);
+        }
+
+        else if (id == ".relocSection") {
+            char buff[38000];
+
+            sprintf_s(
+                buff,
+                sizeof(buff),
+                "SECTION INFORMATION\n"
+                "------------------------------\n"
+                "Virtual Address:  0x%08X\n"
+                "Virtual Size:     0x%08X\n"
+                "Raw Offset:       0x%08X\n"
+                "Raw Size:         0x%08X\n"
+                "Characteristics:  0x%08X\n"
+                "\n"
+                "Permissions:\n"
+                "Readable:         %s\n"
+                "Writable:         %s\n"
+                "Executable:       %s\n",
+                Dotreloc.virtualAddr,
+                Dotreloc.virtualSize,
+                Dotreloc.rawOffset,
+                Dotreloc.rawSize,
+                Dotreloc.characteristics,
+                Dotreloc.readable ? "YES" : "NO",
+                Dotreloc.writable ? "YES" : "NO",
+                Dotreloc.executable ? "YES" : "NO"
+                );
+
+            MessageBoxA(nullptr, buff, ".reloc Section Information", MB_OK);
         }
 
 
@@ -435,10 +631,25 @@ void MainWindow::on_pushButton_clicked()
         //hier als nächstes alle strings anzeigen aus der .text section
 
         QTreeWidgetItem* SectionListing = new QTreeWidgetItem(folder);
-        SectionListing->setText(0, "NTHEADERS64-Sections");
+        SectionListing->setText(0, "All Sections found");
         QTreeWidgetItem* dotText = new QTreeWidgetItem(SectionListing);
         dotText->setText(0, ".text");
         dotText->setData(0, Qt::UserRole, ".textSection");
+        QTreeWidgetItem* dotRData = new QTreeWidgetItem(SectionListing);
+        dotRData->setText(0, ".rdata");
+        dotRData->setData(0, Qt::UserRole, ".rDataSection");
+        QTreeWidgetItem* dotData = new QTreeWidgetItem(SectionListing);
+        dotData->setText(0, ".data");
+        dotData->setData(0, Qt::UserRole, ".dataSection");
+        QTreeWidgetItem* dotPData = new QTreeWidgetItem(SectionListing);
+        dotPData->setText(0, ".pdata");
+        dotPData->setData(0, Qt::UserRole, ".pdataSection");
+        QTreeWidgetItem* dotIdData = new QTreeWidgetItem(SectionListing);
+        dotIdData->setText(0, ".idata");
+        dotIdData->setData(0, Qt::UserRole, ".idataSection");
+        QTreeWidgetItem* dotRelocc = new QTreeWidgetItem(SectionListing);
+        dotRelocc->setText(0, ".reloc");
+        dotRelocc->setData(0, Qt::UserRole, ".relocSection");
         IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(ntHeaders);
         DWORD fileSize = GetFileSize(fileHandle, NULL);
         BYTE* buffer = static_cast<BYTE*>(base);
@@ -466,8 +677,98 @@ void MainWindow::on_pushButton_clicked()
                 if (currData.length() >= 4){
                     globalTextSection.push_back(currData);
                 }
+                dotTextSection.virtualAddr = section[INIT].VirtualAddress;
+                dotTextSection.virtualSize = section[INIT].Misc.VirtualSize;
+                dotTextSection.rawOffset = section[INIT].PointerToRawData;
+                dotTextSection.rawSize = section[INIT].SizeOfRawData;
+                dotTextSection.characteristics = section[INIT].Characteristics;
+                dotTextSection.readable = dotTextSection.characteristics & IMAGE_SCN_MEM_READ;
+                dotTextSection.writable = dotTextSection.characteristics & IMAGE_SCN_MEM_WRITE;
+                dotTextSection.executable = dotTextSection.characteristics & IMAGE_SCN_MEM_EXECUTE;
+
+            }
+            if (strcmp((char*)section[INIT].Name, ".rdata") == 0){
+                rData.virtualAddr = section[INIT].VirtualAddress;
+                rData.virtualSize = section[INIT].Misc.VirtualSize;
+                rData.rawOffset = section[INIT].PointerToRawData;
+                rData.rawSize = section[INIT].SizeOfRawData;
+                rData.characteristics = section[INIT].Characteristics;
+                rData.readable = rData.characteristics & IMAGE_SCN_MEM_READ;
+                rData.writable = rData.characteristics & IMAGE_SCN_MEM_WRITE;
+                rData.executable = rData.characteristics & IMAGE_SCN_MEM_EXECUTE;
+            }
+            if (strcmp((char*)section[INIT].Name, ".data") == 0) {
+
+                dotDataa.virtualAddr = section[INIT].VirtualAddress;
+                dotDataa.virtualSize = section[INIT].Misc.VirtualSize;
+                dotDataa.rawOffset = section[INIT].PointerToRawData;
+                dotDataa.rawSize = section[INIT].SizeOfRawData;
+                dotDataa.characteristics = section[INIT].Characteristics;
+
+                dotDataa.readable = dotDataa.characteristics & IMAGE_SCN_MEM_READ;
+                dotDataa.writable = dotDataa.characteristics & IMAGE_SCN_MEM_WRITE;
+                dotDataa.executable = dotDataa.characteristics & IMAGE_SCN_MEM_EXECUTE;
+            }
+
+            if (strcmp((char*)section[INIT].Name, ".pdata") == 0) {
+
+                pdata.virtualAddr = section[INIT].VirtualAddress;
+                pdata.virtualSize = section[INIT].Misc.VirtualSize;
+                pdata.rawOffset = section[INIT].PointerToRawData;
+                pdata.rawSize = section[INIT].SizeOfRawData;
+                pdata.characteristics = section[INIT].Characteristics;
+
+                pdata.readable = pdata.characteristics & IMAGE_SCN_MEM_READ;
+                pdata.writable = pdata.characteristics & IMAGE_SCN_MEM_WRITE;
+                pdata.executable = pdata.characteristics & IMAGE_SCN_MEM_EXECUTE;
+            }
+
+            if (strcmp((char*)section[INIT].Name, ".idata") == 0) {
+
+                idata.virtualAddr = section[INIT].VirtualAddress;
+                idata.virtualSize = section[INIT].Misc.VirtualSize;
+                idata.rawOffset = section[INIT].PointerToRawData;
+                idata.rawSize = section[INIT].SizeOfRawData;
+                idata.characteristics = section[INIT].Characteristics;
+
+                idata.readable = idata.characteristics & IMAGE_SCN_MEM_READ;
+                idata.writable = idata.characteristics & IMAGE_SCN_MEM_WRITE;
+                idata.executable = idata.characteristics & IMAGE_SCN_MEM_EXECUTE;
+            }
+
+            if (strcmp((char*)section[INIT].Name, ".reloc") == 0) {
+
+                Dotreloc.virtualAddr = section[INIT].VirtualAddress;
+                Dotreloc.virtualSize = section[INIT].Misc.VirtualSize;
+                Dotreloc.rawOffset = section[INIT].PointerToRawData;
+                Dotreloc.rawSize = section[INIT].SizeOfRawData;
+                Dotreloc.characteristics = section[INIT].Characteristics;
+
+                Dotreloc.readable = Dotreloc.characteristics & IMAGE_SCN_MEM_READ;
+                Dotreloc.writable = Dotreloc.characteristics & IMAGE_SCN_MEM_WRITE;
+                Dotreloc.executable = Dotreloc.characteristics & IMAGE_SCN_MEM_EXECUTE;
             }
         }
+
+        QTreeWidgetItem* peHeaderValidation= new QTreeWidgetItem(folder);
+        peHeaderValidation->setText(0, "PE Header Validation");
+        QTreeWidgetItem* signaturee = new QTreeWidgetItem(peHeaderValidation);
+        signaturee->setText(0, "PE-Signature");
+        signaturee->setData(0, Qt::UserRole, "pe_signature");
+        QTreeWidgetItem* machine_type = new QTreeWidgetItem(peHeaderValidation);
+        machine_type->setText(0, "Machine-Type");
+        machine_type->setData(0, Qt::UserRole, "machine_type");
+        QTreeWidgetItem* entry_point_analysis = new QTreeWidgetItem(folder);
+        entry_point_analysis->setText(0, "Entry Point Analysis");
+
+
+
+
+
+
+
+
+
     }
 
 
